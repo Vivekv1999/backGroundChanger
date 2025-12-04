@@ -1,0 +1,15 @@
+flask==3.0.0
+flask-cors==4.0.0
+rembg==2.0.68
+pillow==10.1.0
+onnxruntime==1.16.3
+
+
+# --when new install in pc
+# python -m venv venv 
+# pip install -r requirements.txt
+
+
+# to start server-----
+# venv\Scripts\activate
+# python app.py
