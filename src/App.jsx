@@ -268,6 +268,7 @@ export default function App() {
                                     key={image.id}
                                     image={image}
                                     onRemove={handleRemove}
+                                    onDownload={() => downloadImage(image)}
                                     backgroundConfig={backgroundConfig}
                                 />
                             ))}

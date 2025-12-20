@@ -5,6 +5,7 @@ import { Download, Loader2, X } from 'lucide-react';
 export default function ImageCard({
     image,
     onRemove,
+    onDownload,
     backgroundConfig
 }) {
     const {
@@ -94,9 +95,7 @@ export default function ImageCard({
                         <button
                             className="p-2 bg-white/90 backdrop-blur-sm hover:bg-white text-slate-700 rounded-full shadow-sm hover:text-blue-600 transition-colors"
                             title="Download"
-                            onClick={() => {
-                                // Handle download logic here or pass up
-                            }}
+                            onClick={onDownload}
                         >
                             <Download className="w-4 h-4" />
                         </button>
