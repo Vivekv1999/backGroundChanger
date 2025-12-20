@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
-import { Image as ImageIcon, Palette } from 'lucide-react';
+import { Image as ImageIcon, Palette, Settings2 } from 'lucide-react';
+import { useState } from 'react';
 
 const COLORS = [
     '#ffffff', '#f8fafc', '#f1f5f9', '#e2e8f0', // Grays
@@ -18,6 +19,19 @@ const GRADIENTS = [
 ];
 
 export default function EditorPanel({ config, onChange, disabled }) {
+    const [customGradient, setCustomGradient] = useState({
+        angle: 135,
+        start: '#6366f1',
+        end: '#a855f7'
+    });
+
+    const updateCustomGradient = (updates) => {
+        const newGradient = { ...customGradient, ...updates };
+        setCustomGradient(newGradient);
+        const gradientString = `linear-gradient(${newGradient.angle}deg, ${newGradient.start}, ${newGradient.end})`;
+        onChange({ type: 'gradient', value: gradientString });
+    };
+
     return (
         <div className={clsx(
             "bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-full overflow-y-auto transition-opacity duration-200",
@@ -98,6 +112,61 @@ export default function EditorPanel({ config, onChange, disabled }) {
                             />
                         ))}
                     </div>
+                </div>
+
+                {/* Custom Gradient Builder */}
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                        <Settings2 className="w-4 h-4" />
+                        Custom Gradient
+                    </div>
+
+                    <div className="flex gap-4 items-center">
+                        <div className="space-y-1">
+                            <label className="text-xs text-slate-500">Start</label>
+                            <div className="relative overflow-hidden w-10 h-10 rounded-lg border border-slate-200 shadow-sm">
+                                <input
+                                    type="color"
+                                    value={customGradient.start}
+                                    onChange={(e) => updateCustomGradient({ start: e.target.value })}
+                                    className="absolute inset-0 w-[150%] h-[150%] -top-1/4 -left-1/4 cursor-pointer p-0 border-0"
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-xs text-slate-500">End</label>
+                            <div className="relative overflow-hidden w-10 h-10 rounded-lg border border-slate-200 shadow-sm">
+                                <input
+                                    type="color"
+                                    value={customGradient.end}
+                                    onChange={(e) => updateCustomGradient({ end: e.target.value })}
+                                    className="absolute inset-0 w-[150%] h-[150%] -top-1/4 -left-1/4 cursor-pointer p-0 border-0"
+                                />
+                            </div>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                            <div className="flex justify-between">
+                                <label className="text-xs text-slate-500">Angle</label>
+                                <span className="text-xs font-mono text-slate-600">{customGradient.angle}°</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="0"
+                                max="360"
+                                value={customGradient.angle}
+                                onChange={(e) => updateCustomGradient({ angle: parseInt(e.target.value) })}
+                                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Preview Strip */}
+                    <div
+                        className="h-6 rounded-md border border-slate-200 w-full cursor-pointer hover:ring-2 ring-blue-500 transition-all"
+                        style={{ background: `linear-gradient(${customGradient.angle}deg, ${customGradient.start}, ${customGradient.end})` }}
+                        onClick={() => updateCustomGradient({})} // Click to re-apply / focus
+                        title="Click to apply this gradient"
+                    />
                 </div>
 
                 {/* Custom Image */}
