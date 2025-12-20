@@ -18,6 +18,7 @@ export default function ImageCard({
     const getBackgroundStyle = () => {
         if (!processedUrl) return {};
 
+        // Auto-preview the selected background
         if (backgroundConfig.type === 'color') {
             return { backgroundColor: backgroundConfig.value };
         }

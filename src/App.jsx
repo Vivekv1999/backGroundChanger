@@ -28,95 +28,50 @@ export default function App() {
     }, []);
 
     const handleRemoveBackgrounds = async () => {
-        // Process both pending and completed images (to update background)
-        const imagesToProcess = images.filter(img =>
-            img.status === 'pending' || img.status === 'completed'
-        );
+        // Only process pending images for initial removal
+        const imagesToProcess = images.filter(img => img.status === 'pending');
 
         if (imagesToProcess.length === 0) return;
 
         setIsProcessing(true);
 
-        // Mark all as processing
+        // Mark pending as processing
         setImages(prev => prev.map(img =>
-            (img.status === 'pending' || img.status === 'completed')
+            img.status === 'pending'
                 ? { ...img, status: 'processing' }
                 : img
         ));
-
-        console.log('Background Config:', backgroundConfig);
 
         // Process each image
         for (const img of imagesToProcess) {
             try {
                 const formData = new FormData();
 
-                // If we have a cached transparent blob, use it (faster)
-                // Otherwise use the original file (slower, full removal)
-                console.log(img, "img");
+                // Full background removal for new images - ALWAYS TRANSPARENT initially
+                formData.append('image', img.file);
+                formData.append('bgType', 'transparent');
+                formData.append('bgValue', '');
 
-                if (img.transparentBlob) {
-                    formData.append('image', img.transparentBlob, 'transparent.png');
-                    // Use apply-background endpoint for cached blobs
-                    formData.append('bgType', backgroundConfig.type);
-                    formData.append('bgValue', backgroundConfig.value || '');
+                console.log('Removing background for:', img.id);
 
-                    console.log('Updating background for:', img.id);
+                const response = await fetch('http://localhost:5000/api/remove-background', {
+                    method: 'POST',
+                    body: formData,
+                });
 
-                    const response = await fetch('http://localhost:5000/api/apply-background', {
-                        method: 'POST',
-                        body: formData,
-                    });
+                if (!response.ok) throw new Error('Background removal failed');
 
-                    if (!response.ok) throw new Error('Background update failed');
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
 
-                    const blob = await response.blob();
-                    const url = URL.createObjectURL(blob);
+                // For transparent removal, the result IS the transparent blob
+                const transparentBlob = blob;
 
-                    if (img.processedUrl) URL.revokeObjectURL(img.processedUrl);
-
-                    setImages(prev => prev.map(i =>
-                        i.id === img.id
-                            ? { ...i, status: 'completed', processedUrl: url, blob, transparentBlob: img.transparentBlob }
-                            : i
-                    ));
-                } else {
-                    // Full background removal for new images
-                    formData.append('image', img.file);
-                    formData.append('bgType', backgroundConfig.type);
-                    formData.append('bgValue', backgroundConfig.value || '');
-
-                    console.log('Removing background for:', img.id);
-
-                    const response = await fetch('http://localhost:5000/api/remove-background', {
-                        method: 'POST',
-                        body: formData,
-                    });
-
-                    if (!response.ok) throw new Error('Background removal failed');
-
-                    const blob = await response.blob();
-                    const url = URL.createObjectURL(blob);
-
-                    // Get transparent version for future updates
-                    const transparentFormData = new FormData();
-                    transparentFormData.append('image', img.file);
-                    transparentFormData.append('bgType', 'transparent');
-                    transparentFormData.append('bgValue', '');
-
-                    const transparentResponse = await fetch('http://localhost:5000/api/remove-background', {
-                        method: 'POST',
-                        body: transparentFormData,
-                    });
-
-                    const transparentBlob = transparentResponse.ok ? await transparentResponse.blob() : blob;
-
-                    setImages(prev => prev.map(i =>
-                        i.id === img.id
-                            ? { ...i, status: 'completed', processedUrl: url, blob, transparentBlob }
-                            : i
-                    ));
-                }
+                setImages(prev => prev.map(i =>
+                    i.id === img.id
+                        ? { ...i, status: 'completed', processedUrl: url, blob, transparentBlob }
+                        : i
+                ));
             } catch (error) {
                 console.error('Processing failed:', error);
                 setImages(prev => prev.map(i =>
@@ -132,6 +87,7 @@ export default function App() {
 
 
 
+
     const handleRemove = (id) => {
         setImages(prev => {
             const img = prev.find(i => i.id === id);
@@ -142,8 +98,31 @@ export default function App() {
     };
 
     const downloadImage = async (img) => {
-        // Since the API already applied the background, just download directly
-        saveAs(img.blob, `processed-${img.file.name}`);
+        let blobToDownload = img.blob;
+
+        // If not transparent, we need to apply the background first
+        if (backgroundConfig.type !== 'transparent' && img.transparentBlob) {
+            try {
+                const formData = new FormData();
+                formData.append('image', img.transparentBlob, 'transparent.png');
+                formData.append('bgType', backgroundConfig.type);
+                formData.append('bgValue', backgroundConfig.value || '');
+
+                const response = await fetch('http://localhost:5000/api/apply-background', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (response.ok) {
+                    blobToDownload = await response.blob();
+                }
+            } catch (e) {
+                console.error('Failed to apply background for download', e);
+            }
+        }
+
+        const ext = backgroundConfig.type === 'transparent' ? 'png' : 'jpg';
+        saveAs(blobToDownload, `processed-${img.file.name.split('.')[0]}.${ext}`);
     };
 
     const handleDownloadAll = async () => {
@@ -209,7 +188,11 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* Left Sidebar - Editor */}
                 <div className="lg:col-span-3 lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
-                    <EditorPanel config={backgroundConfig} onChange={setBackgroundConfig} />
+                    <EditorPanel
+                        config={backgroundConfig}
+                        onChange={setBackgroundConfig}
+                        disabled={completedCount === 0}
+                    />
                 </div>
 
                 {/* Main Content */}

@@ -17,9 +17,12 @@ const GRADIENTS = [
     'linear-gradient(to top, #30cfd0 0%, #330867 100%)',
 ];
 
-export default function EditorPanel({ config, onChange }) {
+export default function EditorPanel({ config, onChange, disabled }) {
     return (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-full overflow-y-auto">
+        <div className={clsx(
+            "bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-full overflow-y-auto transition-opacity duration-200",
+            disabled && "opacity-50 pointer-events-none select-none grayscale"
+        )}>
             <h3 className="text-lg font-semibold text-slate-900 mb-6 flex items-center gap-2">
                 <Palette className="w-5 h-5 text-blue-600" />
                 Background Settings
