@@ -54,7 +54,7 @@ export default function App() {
 
                 console.log('Removing background for:', img.id);
 
-                const response = await fetch('http://localhost:5000/api/remove-background', {
+                const response = await fetch('/api/remove-background', {
                     method: 'POST',
                     body: formData,
                 });
@@ -108,7 +108,7 @@ export default function App() {
                 formData.append('bgType', backgroundConfig.type);
                 formData.append('bgValue', backgroundConfig.value || '');
 
-                const response = await fetch('http://localhost:5000/api/apply-background', {
+                const response = await fetch('/api/apply-background', {
                     method: 'POST',
                     body: formData,
                 });
@@ -149,7 +149,7 @@ export default function App() {
                             formData.append('bgType', backgroundConfig.type);
                             formData.append('bgValue', backgroundConfig.value || '');
 
-                            const response = await fetch('http://localhost:5000/api/apply-background', {
+                            const response = await fetch('/api/apply-background', {
                                 method: 'POST',
                                 body: formData,
                             });
